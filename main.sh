@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-. ./ui.sh
+. ./ui_.sh
 
 init_coproc() {
 	coproc COPRO {
@@ -27,27 +27,41 @@ screen_main_menu() {
 		KEY:q) SHOULD_EXIT=true ;;
 	esac
 
-	if $DIRTY; then
+	[[ -n $key ]] && return
+
+	$DIRTY || WIDTH_CACHE=()
+	while $DIRTY; do
+		DIRTY=false
 		drawing_begin
 		
 		clear_screen
-		draw_box 1 1 $COLUMNS $LINES "main menu" "" "ROUND"
+		# draw_box 1 1 $COLUMNS $LINES "main menu" "" "ROUND"
 		
+		draw_box 1 1 $COLUMNS $LINES
+
 		drawing_end
-		DIRTY=false
-	fi
+	done
 }
 
 FPS=30
 main() {
 	init_terminal
 	init_coproc
+	local line prev_cols=$COLUMNS prev_lines=$LINES
 
 	CURRENT_SCREEN="main_menu"
 	while ! $SHOULD_EXIT ; do
 		IFS= read -r -u 3 line
 		case "$line" in
-			TICK)    ${SCREENS["$CURRENT_SCREEN"]} "" ;;
+			TICK)
+				(:)
+				if [[ $COLUMNS != "$prev_cols" || $LINES != "$prev_lines" ]]; then
+					prev_cols=$COLUMNS
+					prev_lines=$LINES
+					DIRTY=true
+				fi
+
+				${SCREENS["$CURRENT_SCREEN"]} ;;
 			KEY:*)   ${SCREENS["$CURRENT_SCREEN"]} "$line" ;;
 			OFF:*|ERROR:*)   SHOULD_EXIT=true ;;
 		esac

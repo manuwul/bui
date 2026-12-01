@@ -86,10 +86,10 @@ kb_name_mod() {
 	if [[ $fin == Z ]]; then base=TAB; bits=$(( bits | 1 )); fi
 	[[ -n $base ]] || { name=UNKNOWN; return 0; }
 
+	(( bits & 8 )) && prefix+=META+
 	(( bits & 4 )) && prefix+=CTRL+
 	(( bits & 2 )) && prefix+=ALT+
 	(( bits & 1 )) && prefix+=SHIFT+
-	(( bits & 8 )) && prefix+=META+
 
 	name=$prefix$base
 }
@@ -210,7 +210,7 @@ DIRTY=true
 # === BASIC FUNCTIONS ===
 init_terminal() {
 	shopt -s checkwinsize
-	printf "%b%b" "${ALT_SCREEN_ENTER}" "${CURSOR_HIDE}"
+	printf "%s%s" "${ALT_SCREEN_ENTER}" "${CURSOR_HIDE}"
 	printf "%b" "${WRAP_OFF}"
 	trap "cleanup; at_exit" EXIT
 	trap 'exit 130' INT
@@ -370,4 +370,17 @@ draw_box() {
 
 drawing_begin() { printf '\e[?2026h'; }
 drawing_end()   { printf '\e[?2026l'; }
+
+# draw_menu_item <row> <col> <width> <text> <selected 0|1> [style]
+draw_menu_item() {
+	_on_screen "$1" "$2" || return 0
+	local s style=${6-}
+	if (( ${5:-0} )); then
+		fit_text s "▶ $4" "$3"
+		style+=$REVERSE
+	else
+		fit_text s "  $4" "$3"
+	fi
+	printf '\e[%d;%dH%s%s%s' "$1" "$2" "$style" "$s" "$RESET"
+}
 # === DRAWING ===
